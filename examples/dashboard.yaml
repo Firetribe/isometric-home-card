@@ -1,0 +1,53 @@
+# A dashboard that consists of the card only. Create an empty dashboard, open its raw configuration
+# editor and paste this; then replace the entities with your own.
+views:
+  - title: Home
+    path: home
+    type: panel
+    cards:
+      - type: custom:isometric-home-card
+        floors: # a click on the floor opens its page, see floor.yaml
+          ground: {name: Ground floor, path: /my-dashboard/ground-floor}
+        entities:
+          pv_roof: sensor.roof_inverter_power
+          pv_roof_today: sensor.roof_inverter_energy_today
+          pv_shed: sensor.shed_inverter_power
+          pv_shed_today: sensor.shed_inverter_energy_today
+          grid: sensor.grid_power
+          grid_import_today: sensor.grid_import_today
+          grid_export_today: sensor.grid_export_today
+          battery_power: sensor.battery_power
+          battery_level: sensor.battery_level
+          load: sensor.home_power
+          load_today: sensor.home_energy_today
+          heatpump: sensor.heat_pump_power
+          heatpump_status: sensor.heat_pump_status
+          hot_water: sensor.hot_water_temperature
+          wallbox: sensor.wallbox_power
+          car_level: sensor.car_battery
+          car_home: device_tracker.car
+          outdoor: sensor.outdoor_temperature
+          weather: weather.home
+        stats:
+          - entity: sensor.water_today
+            name: Water today
+            icon: mdi:water
+          - entity: lock.cellar_door
+            name: Cellar door
+            icon: mdi:lock-open-variant
+            when: unlocked
+        rooms:
+          - name: Bedroom
+            floor: First floor
+            temperature: sensor.bedroom_temperature
+            lights: light.bedroom
+            windows:
+              upper_right: cover.bedroom_garden
+              side_upper: cover.bedroom_side
+          - name: Living room
+            floor: Ground floor
+            temperature: sensor.living_room_temperature
+            lights: [light.ceiling, light.floor_lamp]
+            windows:
+              patio: cover.patio_door
+              side_ground: cover.living_room

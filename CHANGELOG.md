@@ -1,0 +1,16 @@
+# Changelog
+
+All notable changes to this project are documented in this file.
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/).
+
+## [0.4.0] - 2026-12-29
+
+First public version.
+
+- Isometric Home Card: a house with garden, two solar arrays, grid, battery, heat pump and car, with live energy
+  flows, windows that show lights and blinds, weather, and a list of rooms and other values. The house comes from
+  the configuration; without one the card shows an invented house.
+- Isometric Floor Card: one floor, cut open, drawn from a floor plan in the configuration, with temperatures, lights,
+  blinds and devices to tap.
+- A click on a floor of the house opens its page.
