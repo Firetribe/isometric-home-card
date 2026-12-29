@@ -6,7 +6,7 @@
  * Visual language inspired by the Home Flow Card (https://github.com/flixlix/flixlix-cards, MIT).
  * Icons in the scene: Material Design Icons (https://pictogrammers.com, Apache 2.0).
  */
-const VERSION = "0.4.0";
+const VERSION = "0.4.1";
 const TAG = "isometric-home-card";
 
 /* ------------------------------------------------------------------ entities */
@@ -449,8 +449,16 @@ const motionHtml = (house) => {
 const WIRES = ["pv_roof", "pv_shed", "grid", "battery", "heatpump", "wallbox"];
 const LABELS = ["outdoor", "pv_roof", "load", "pv_shed", "car", "grid", "battery", "heatpump"];
 
+/** Home Assistant reads a bare y in YAML as "yes", so a wall or a key called y arrives as true. */
+const mendY = (value) => {
+  if (Array.isArray(value)) return value.map(mendY);
+  if (!value || typeof value !== "object") return value;
+  return Object.fromEntries(Object.entries(value).map(([key, v]) => [key === "true" ? "y" : key, key === "wall" && v === true ? "y" : mendY(v)]));
+};
+
 /** Refuses a house that cannot be drawn, and says which part is wrong. */
-const readHouse = (config) => {
+const readHouse = (given) => {
+  const config = mendY(given);
   const known = (names, all, what) => {
     const wrong = names.filter((name) => !all.includes(name));
     if (wrong.length) throw new Error(`house: unknown ${what}: ${wrong.join(", ")}. Known: ${all.join(", ")}`);
