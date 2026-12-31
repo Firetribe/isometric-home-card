@@ -4,6 +4,10 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.10.1] - 2026-12-31
+
+- The moving pulses pass behind the heat pump, the car and other blocks that stand in front of their wire.
+
 ## [0.10.0] - 2026-12-31
 
 - Players stay in the list while they are paused, marked with a pause sign, also those that turn idle but keep the title.

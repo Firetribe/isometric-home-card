@@ -6,7 +6,7 @@
  * Visual language inspired by the Home Flow Card (https://github.com/flixlix/flixlix-cards, MIT).
  * Icons in the scene: Material Design Icons (https://pictogrammers.com, Apache 2.0).
  */
-const VERSION = "0.10.0";
+const VERSION = "0.10.1";
 const TAG = "isometric-home-card";
 
 /* ------------------------------------------------------------------ entities */
@@ -268,7 +268,57 @@ const PACE = 4; // seconds a pulse takes for that at normal speed
  * The pulses are drawn in a layer of their own, so that a frame costs no more than drawing them:
  * neither the scene with its blurs is painted again, nor are there many small layers to combine.
  */
-const pulseSvg = (name, points) => `<g class="wire" data-wire="${name}"><path class="pulse" d="${line(points, 1)}"/></g>`;
+const pulseSvg = (name, points, house) => {
+  const [left, top, width, height] = house.view;
+  let svg = `<path class="pulse" d="${line(points, 1)}"/>`;
+  let clips = "";
+  // that layer lies above the scene, so what stands in front of a wire is cut out of its pulses
+  inFront(name, points, house).forEach(({ type, outline }, i) => {
+    const id = `ih-front-${name}-${i}`;
+    clips += `<clipPath id="${id}"><path clip-rule="evenodd" d="M${left} ${top}h${width}v${height}h${-width}ZM${outline.map((p) => p.map(r2).join(" ")).join("L")}Z"/></clipPath>`;
+    svg = `<g class="behind-${type}" clip-path="url(#${id})">${svg}</g>`;
+  });
+  return `${clips}<g class="wire" data-wire="${name}">${svg}</g>`;
+};
+
+const corners = ([x, y, z], [w, d, h]) => [0, w].flatMap((a) => [0, d].flatMap((b) => [0, h].map((c) => [x + a, y + b, z + c])));
+/** The corners of the parts that can hide a wire. */
+const SOLIDS = {
+  block: ({ at, size, faded }) => (faded ? [] : corners(at, size)),
+  meter: ({ at, size: [d, h] }) => corners(at, [0.18, d, h]),
+  wallbox: ({ at }) => corners(at, [0.16, 0.5, 0.65]),
+  heatpump: ({ at: [x, y], size }) => corners([x, y, STAND.heatpump], size),
+  car: ({ at: [x, y], size: [w, l] }) => [...corners([x, y, 0.28], [w, l, 0.62]), ...corners([x + 0.2, y + 0.8, 0.9], [w - 0.4, l - 2.25, 0.6])],
+};
+
+const turn = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+/** The outline of a solid on screen. */
+const hull = (points) => {
+  const sorted = [...points].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const half = (all) => {
+    const out = [];
+    for (const p of all) {
+      while (out.length > 1 && turn(out[out.length - 2], out[out.length - 1], p) <= 0) out.pop();
+      out.push(p);
+    }
+    return out.slice(0, -1);
+  };
+  return [...half(sorted), ...half(sorted.reverse())];
+};
+
+/** The outlines of the solids that are drawn after a wire and cross it. */
+const inFront = (name, points, house) => {
+  const drawn = house.parts.findIndex((part) => part.type === "wire" && part.name === name);
+  if (drawn < 0) return [];
+  const s = points.map(project);
+  const steps = s.slice(1).flatMap((b, i) => {
+    const count = Math.ceil(Math.hypot(b[0] - s[i][0], b[1] - s[i][1])) || 1;
+    return Array.from({ length: count + 1 }, (_, k) => [0, 1].map((axis) => s[i][axis] + ((b[axis] - s[i][axis]) * k) / count));
+  });
+  return house.parts.slice(drawn + 1).filter((part) => SOLIDS[part.type])
+    .map((part) => ({ type: part.type, outline: hull(SOLIDS[part.type](part).map(project)) }))
+    .filter(({ outline }) => outline.length > 2 && steps.some((p) => outline.every((a, i) => turn(a, outline[(i + 1) % outline.length], p) > 0)));
+};
 
 /** A fan on a face that looks along x. */
 const fanHtml = (cls, at, size, [left, top]) => {
@@ -445,7 +495,7 @@ const sceneSvg = (house) => DEFS + plotSvg(house) + house.parts.map((part) => PA
 const motionHtml = (house) => {
   const unit = house.parts.find((part) => part.type === "heatpump");
   const { cellar, plot, view } = house;
-  return `<svg class="pulses" viewBox="${view.join(" ")}">${Object.entries(house.wires).map(([name, points]) => pulseSvg(name, points)).join("")}${dropsSvg(view)}</svg>` +
+  return `<svg class="pulses" viewBox="${view.join(" ")}">${Object.entries(house.wires).map(([name, points]) => pulseSvg(name, points, house)).join("")}${dropsSvg(view)}</svg>` +
     (unit ? fanHtml("unit-fan", [unit.at[0] + unit.size[0] + 0.02, unit.at[1] + 0.5, 0.6], 0.7, view) : "") +
     (cellar?.washer === undefined ? "" : fanHtml("drum", [plot.area[2] - 0.27, cellar.washer + 0.38, cellar.z[0] + 0.7], 0.34, view));
 };
@@ -627,6 +677,7 @@ const STYLE = `${COLOURS}
   .lit .slats { stroke: color-mix(in srgb, var(--ih-light) 70%, var(--ih-slat)); }
   .car { transition: opacity 0.8s ease; }
   .car-away .car { opacity: 0; }
+  .car-away .behind-car { clip-path: none; }
   .cable { fill: none; stroke: var(--ih-dark); stroke-width: 1; stroke-linecap: round; opacity: 0; transition: opacity 0.6s ease; }
   .car-plugged .cable { opacity: 1; }
   .led { fill: var(--ih-track); }
@@ -1094,7 +1145,7 @@ class IsometricHomeCard extends IsometricBase {
       return;
     }
     this.shadowRoot.querySelectorAll(".pulses .wire.on").forEach((el) => {
-      for (const animation of el.firstElementChild.getAnimations()) {
+      for (const animation of el.querySelector(".pulse").getAnimations()) {
         if (animation.playbackRate !== this._rates[el.dataset.wire]) animation.updatePlaybackRate(this._rates[el.dataset.wire]);
       }
     });
