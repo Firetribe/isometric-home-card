@@ -4,6 +4,11 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.6.1] - 2026-12-31
+
+- The list beside the scene starts one line lower, with more room above the ring chart.
+- The consumers show their unit.
+
 ## [0.6.0] - 2026-12-31
 
 - `consumers` adds a ring chart of today's largest consumers, with the rest and what no meter sees.

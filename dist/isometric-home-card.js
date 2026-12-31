@@ -6,7 +6,7 @@
  * Visual language inspired by the Home Flow Card (https://github.com/flixlix/flixlix-cards, MIT).
  * Icons in the scene: Material Design Icons (https://pictogrammers.com, Apache 2.0).
  */
-const VERSION = "0.6.0";
+const VERSION = "0.6.1";
 const TAG = "isometric-home-card";
 
 /* ------------------------------------------------------------------ entities */
@@ -585,6 +585,7 @@ const STYLE = `${COLOURS}
   .stage { position: relative; width: 100%; max-width: max(320px, calc((100vh - 120px) * var(--ratio, 1.3))); margin: 0 auto; }
   @container (min-width: 1000px) {
     .content.with-side { grid-template-columns: minmax(0, 1fr) minmax(260px, 340px); align-items: center; }
+    .with-side .side { padding-top: 34px; }
   }
   svg.scene { display: block; width: 100%; height: auto; overflow: visible; }
   .faded { opacity: 0.7; }
@@ -668,8 +669,9 @@ const STYLE = `${COLOURS}
   .status:empty, .value:empty, .small .status { display: none; }
   .missing { color: var(--error-color, #db4437); }
   .side { display: grid; gap: 14px; align-content: start; align-self: start; min-width: 0; }
+  .use { margin-top: 20px; }
   .use:empty { display: none; }
-  .use .chart { display: grid; grid-template-columns: 124px minmax(0, 1fr); gap: 14px; align-items: center; }
+  .use .chart { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 10px; align-items: center; }
   .use svg { display: block; width: 100%; }
   .use circle { fill: none; stroke-width: 13; }
   .use circle[data-entity] { cursor: pointer; }
@@ -684,7 +686,8 @@ const STYLE = `${COLOURS}
   .use button:not([data-entity]) { pointer-events: none; }
   .use i { flex: none; width: 9px; height: 9px; border-radius: 50%; }
   .use .what { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .use .figure { font-weight: 600; font-variant-numeric: tabular-nums; }
+  .use .figure { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .use small { font-size: 11px; font-weight: 400; color: var(--secondary-text-color); }
   .side:empty { display: none; }
   .group { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; align-content: start; }
   .rooms { display: grid; gap: 14px 20px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); }
@@ -1202,7 +1205,7 @@ class IsometricHomeCard extends IsometricBase {
       return svg;
     });
     const rows = parts.map((one) =>
-      `<button ${link(one)}><i style="background:${escapeHtml(one.color)}"></i><span class="what">${escapeHtml(one.name)}</span><span class="figure">${this._number(one.value, digits(one.value))}</span></button>`);
+      `<button ${link(one)}><i style="background:${escapeHtml(one.color)}"></i><span class="what">${escapeHtml(one.name)}</span><span class="figure">${this._number(one.value, digits(one.value))} <small>kWh</small></span></button>`);
     setHtml(el, `<h3>${escapeHtml(this._config.consumers.name ?? t.used)}</h3><div class="chart">
       <svg viewBox="0 0 120 120"><circle class="ring" cx="60" cy="60" r="50"/>${slices.join("")}<text x="60" y="64">${this._number(total, 1)}</text><text class="unit" x="60" y="78">kWh</text></svg>
       <div>${rows.join("")}</div></div>`);
