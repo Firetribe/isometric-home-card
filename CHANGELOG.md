@@ -4,6 +4,11 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.7.0] - 2026-12-31
+
+- In a panel view the card is as high as the page, and the ring chart sits at the bottom.
+- Larger type in the list on a large wall tablet, larger labels in a large scene.
+
 ## [0.6.1] - 2026-12-31
 
 - The list beside the scene starts one line lower, with more room above the ring chart.

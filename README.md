@@ -48,7 +48,7 @@ the house opens its page.
 **Manual:** copy `dist/isometric-home-card.js` to `/config/www/` and add
 `/local/isometric-home-card.js` as a dashboard resource of type *JavaScript module*.
 
-The card needs space: use it in a view of type *Panel*. [`examples/dashboard.yaml`](examples/dashboard.yaml)
+The card needs space: use it in a view of type *Panel*, there it fills the height of the page. [`examples/dashboard.yaml`](examples/dashboard.yaml)
 is a complete dashboard to start from.
 
 ## Configuration

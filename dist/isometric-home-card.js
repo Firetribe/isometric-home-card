@@ -6,7 +6,7 @@
  * Visual language inspired by the Home Flow Card (https://github.com/flixlix/flixlix-cards, MIT).
  * Icons in the scene: Material Design Icons (https://pictogrammers.com, Apache 2.0).
  */
-const VERSION = "0.6.1";
+const VERSION = "0.7.0";
 const TAG = "isometric-home-card";
 
 /* ------------------------------------------------------------------ entities */
@@ -586,6 +586,10 @@ const STYLE = `${COLOURS}
   @container (min-width: 1000px) {
     .content.with-side { grid-template-columns: minmax(0, 1fr) minmax(260px, 340px); align-items: center; }
     .with-side .side { padding-top: 34px; }
+    /* alone on a page: as high as the page, the chart at the bottom */
+    :host([panel]) .content.with-side { box-sizing: border-box; min-height: calc(100vh - var(--page-top, var(--header-height, 56px)) - var(--safe-area-inset-bottom, 0px)); }
+    :host([panel]) .with-side .stage { max-width: max(320px, calc((100vh - 90px) * var(--ratio, 1.3))); }
+    :host([panel]) .with-side .side { align-self: stretch; align-content: space-between; }
   }
   svg.scene { display: block; width: 100%; height: auto; overflow: visible; }
   .faded { opacity: 0.7; }
@@ -709,6 +713,15 @@ const STYLE = `${COLOURS}
   .row.media .what { white-space: normal; }
   .row.media small { display: block; font-size: 13px; color: var(--secondary-text-color); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   :is(.label, .row):focus-visible { outline: 2px solid var(--primary-color); outline-offset: 1px; border-radius: 4px; }
+  /* a wall tablet: larger type in the list */
+  @media (min-width: 1200px) and (min-height: 900px) {
+    :host([panel]) .content.with-side { grid-template-columns: minmax(0, 1fr) 364px; }
+    :host([panel]) .row { min-height: 35px; font-size: 17px; }
+    :host([panel]) .row ha-icon { --mdc-icon-size: 21px; }
+    :host([panel]) .row.media small, :host([panel]) h3 { font-size: 14px; }
+    :host([panel]) .use .chart { grid-template-columns: 124px minmax(0, 1fr); }
+    :host([panel]) .use button { min-height: 25px; font-size: 14px; }
+  }
   @media (prefers-reduced-motion: reduce) {
     .pulses { display: none !important; }
     .wire.on .flow { opacity: 1; }
@@ -890,14 +903,20 @@ class IsometricHomeCard extends IsometricBase {
     this._resize.observe(stage);
   }
 
+  /** Home Assistant says here that the card has a page to itself. */
+  set layout(layout) {
+    this.toggleAttribute("panel", layout === "panel");
+  }
+
   /** Labels grow with the scene, but stay readable on a narrow card and stop growing on a wide one. */
   _fit(width) {
     if (!width) return;
+    if (this.hasAttribute("panel")) this.style.setProperty("--page-top", `${Math.max(0, Math.round(this.getBoundingClientRect().top + window.scrollY))}px`);
     const scale = width / this._house.view[2];
     const stage = this.shadowRoot.querySelector(".stage");
     // on a phone there is room for the values and names only
     const small = scale < 1.1;
-    const unit = small ? Math.min(1.25, scale * 1.65) : Math.min(Math.max(scale, 1.3), 1.9);
+    const unit = small ? Math.min(1.25, scale * 1.65) : Math.min(Math.max(scale, 1.3), 2.1);
     stage.classList.toggle("small", small);
     stage.style.setProperty("--s", `${scale}px`);
     stage.style.setProperty("--u", `${unit}px`);
