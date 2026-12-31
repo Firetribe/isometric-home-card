@@ -6,7 +6,7 @@
  * Visual language inspired by the Home Flow Card (https://github.com/flixlix/flixlix-cards, MIT).
  * Icons in the scene: Material Design Icons (https://pictogrammers.com, Apache 2.0).
  */
-const VERSION = "0.8.0";
+const VERSION = "0.8.1";
 const TAG = "isometric-home-card";
 
 /* ------------------------------------------------------------------ entities */
@@ -586,10 +586,12 @@ const STYLE = `${COLOURS}
   @container (min-width: 1000px) {
     .content.with-side { grid-template-columns: minmax(0, 1fr) minmax(260px, 340px); align-items: center; }
     .with-side .side { padding-top: 34px; }
-    /* alone on a page: as high as the page, the chart at the bottom */
+    /* alone on a page: as high as the page, the room left over is shared above and below the chart */
     :host([panel]) .content.with-side { box-sizing: border-box; min-height: calc(100vh - var(--page-top, var(--header-height, 56px)) - var(--safe-area-inset-bottom, 0px)); }
     :host([panel]) .with-side .stage { max-width: max(320px, calc((100vh - 90px) * var(--ratio, 1.3))); }
-    :host([panel]) .with-side .side { align-self: stretch; align-content: space-between; }
+    :host([panel]) .with-side .side { align-self: stretch; display: flex; flex-direction: column; }
+    :host([panel]) .with-side .rooms { flex: 2 0 auto; align-content: start; }
+    :host([panel]) .with-side .side::after { content: ""; flex: 3 0 0px; margin-top: -14px; }
   }
   svg.scene { display: block; width: 100%; height: auto; overflow: visible; }
   .faded { opacity: 0.7; }
@@ -1220,8 +1222,11 @@ class IsometricHomeCard extends IsometricBase {
     })).sort((a, b) => b.value - a.value);
     const rest = all.slice(max).reduce((sum, one) => sum + one.value, 0);
     const parts = [
-      ...all.slice(0, max), { name: t.others, value: rest, color: "var(--ih-icon)" },
-      ...(untracked ? [{ entity: untracked, name: t.untracked, value: energy(untracked), color: "var(--ih-track)" }] : []),
+      ...[
+        ...all.slice(0, max),
+        ...(untracked ? [{ entity: untracked, name: t.untracked, value: energy(untracked), color: "var(--ih-track)" }] : []),
+      ].sort((a, b) => b.value - a.value),
+      { name: t.others, value: rest, color: "var(--ih-icon)" },
     ].filter((one) => one.value >= 0.005);
     const total = parts.reduce((sum, one) => sum + one.value, 0);
     const link = ({ entity }) => (entity ? `data-entity="${escapeHtml(entity)}"` : "");
