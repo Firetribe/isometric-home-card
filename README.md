@@ -64,7 +64,7 @@ is a complete dashboard to start from.
 | `stats` | – | More values for the list, see below |
 | `rooms` | – | Rooms with their windows, see below |
 | `rooms_by_floor` | `false` | One line per floor with the average temperature of its rooms, instead of a line per room. A click opens the floor's page |
-| `media` | – | Media players to show while they play, see below |
+| `media` | – | Media players to show while they play or are paused, see below |
 | `consumers` | – | Ring chart of the largest consumers, see below |
 | `list_size` | `1` | In a panel view the list follows the size of the page by itself; `1.1` makes it 10 % larger, `0.9` smaller |
 | `floors` | – | Pages to open with a click on a floor, see below |
@@ -135,7 +135,8 @@ media:
   - {entity: media_player.tv, name: TV, icon: mdi:television}
 ```
 
-A player is listed only while it plays, with cover, title, artist and its name. Without a cover its icon is shown. The first one in the list wins:
+A player is listed while it plays or is paused, with cover, title, artist and its name. Without a cover its icon is shown.
+Players that turn idle soon after a pause stay in the list as long as they keep the title. The first one in the list wins:
 speakers that belong to a group already shown, and players with a name already shown, are left out. So one
 speaker known to Home Assistant through two integrations appears once if both entries have the same name.
 

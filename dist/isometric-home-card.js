@@ -6,7 +6,7 @@
  * Visual language inspired by the Home Flow Card (https://github.com/flixlix/flixlix-cards, MIT).
  * Icons in the scene: Material Design Icons (https://pictogrammers.com, Apache 2.0).
  */
-const VERSION = "0.9.0";
+const VERSION = "0.10.0";
 const TAG = "isometric-home-card";
 
 /* ------------------------------------------------------------------ entities */
@@ -46,7 +46,7 @@ const TEXT = {
     battery: "Battery", charging: "charging", discharging: "discharging", full_idle: "idle",
     load: "Consumption", heatpump: "Heat pump", hot_water: "Hot water", car: "Car", away: "away",
     outdoor: "Outdoor", today: "today", missing: "Entity not found",
-    playing: "Now playing", used: "Consumption today", others: "Others", untracked: "Not tracked", open: "Open", stop: "Stop", close: "Close", lights_off: "Lights off",
+    playing: "Now playing", paused: "Paused", used: "Consumption today", others: "Others", untracked: "Not tracked", open: "Open", stop: "Stop", close: "Close", lights_off: "Lights off",
     form: {
       title: "Title", animate: "Animate the flows", low_power: "Fewer frames per second (older tablets)",
       invert: "Sensors with the opposite sign", entities: "Entities", rooms: "Rooms", rooms_by_floor: "One line per floor with the average temperature", media: "Media players to show while they play", consumers: "Consumers for the chart", list_size: "Size of the list in a panel view (1 = automatic)", house: "House", stats: "More values",
@@ -66,7 +66,7 @@ const TEXT = {
     battery: "Batterie", charging: "lädt", discharging: "entlädt", full_idle: "ruht",
     load: "Verbrauch", heatpump: "Wärmepumpe", hot_water: "Warmwasser", car: "Auto", away: "unterwegs",
     outdoor: "Außen", today: "heute", missing: "Entität nicht gefunden",
-    playing: "Läuft gerade", used: "Verbrauch heute", others: "Weitere", untracked: "Nicht erfasst", open: "Öffnen", stop: "Stopp", close: "Schließen", lights_off: "Licht aus",
+    playing: "Läuft gerade", paused: "Pausiert", used: "Verbrauch heute", others: "Weitere", untracked: "Nicht erfasst", open: "Öffnen", stop: "Stopp", close: "Schließen", lights_off: "Licht aus",
     form: {
       title: "Titel", animate: "Energieflüsse animieren", low_power: "Weniger Bilder pro Sekunde (ältere Tablets)",
       invert: "Sensoren mit umgekehrtem Vorzeichen", entities: "Entitäten", rooms: "Räume", rooms_by_floor: "Eine Zeile pro Stockwerk mit Durchschnittstemperatur", media: "Mediaplayer, die beim Abspielen erscheinen", consumers: "Verbraucher für das Diagramm", list_size: "Größe der Liste in einer Panel-Ansicht (1 = automatisch)", house: "Haus", stats: "Weitere Werte",
@@ -721,6 +721,9 @@ const STYLE = `${COLOURS}
     width: calc(var(--k, 1) * 48px); aspect-ratio: 1; background: color-mix(in srgb, var(--primary-text-color) 8%, transparent);
   }
   .cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .held .cover img { filter: brightness(0.55); }
+  .held .cover ha-icon { position: relative; }
+  .held .cover img + ha-icon { color: #fff; }
   .row.media small { display: block; font-size: 13px; color: var(--secondary-text-color); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   :is(.label, .row):focus-visible { outline: 2px solid var(--primary-color); outline-offset: 1px; border-radius: 4px; }
   /* the list grows and shrinks with the page, see _fit */
@@ -1136,22 +1139,28 @@ class IsometricHomeCard extends IsometricBase {
     return `<button class="row" ${path ? `data-path="${escapeHtml(path)}"` : `data-entity="${escapeHtml(entity ?? "")}"`}>${icons.before ?? ""}<span class="what">${escapeHtml(name)}</span>${icons.after ?? ""}<span class="figure"></span></button>`;
   }
 
-  /** What is playing, once for each group of speakers and once for each name. */
+  /** What is playing, then what is paused, once for each group of speakers and once for each name. */
   _playing() {
+    // some players turn idle soon after they are paused, but keep the title
+    const held = ({ entity }) => {
+      const stateObj = this._hass.states[entity];
+      return stateObj?.state === "paused" || (stateObj?.state === "idle" && !!stateObj.attributes.media_title);
+    };
     const heard = new Set();
     const rows = [];
-    for (const { entity, name, icon } of this._media) {
+    const playing = this._media.filter(({ entity }) => this._hass.states[entity]?.state === "playing");
+    for (const { entity, name, icon } of [...playing, ...this._media.filter(held)]) {
       const stateObj = this._hass.states[entity];
-      if (stateObj?.state !== "playing") continue;
+      const paused = stateObj.state !== "playing";
       const { friendly_name: friendly, group_members: members, media_title: title, media_artist: artist, media_series_title: series, app_name: app, source, entity_picture_local: local, entity_picture: remote } = stateObj.attributes;
       const where = name ?? friendly ?? entity;
-      const known = heard.has(entity) || heard.has(where);
+      const known = heard.has(entity) || heard.has(where) || (paused && list(members).some((id) => heard.has(id)));
       heard.add(where);
       if (known) continue;
-      list(members).forEach((id) => heard.add(id));
+      [entity, ...list(members)].forEach((id) => heard.add(id));
       // by way of Home Assistant if possible: the address of the player itself may be out of reach
       const picture = local || remote;
-      rows.push({ entity, picture: picture && (this._hass.hassUrl?.(picture) ?? picture), icon: icon ?? "mdi:music", what: title || app || source || this._word(stateObj), where: [artist || series, where].filter(Boolean).join(" · ") });
+      rows.push({ entity, paused, picture: picture && (this._hass.hassUrl?.(picture) ?? picture), icon: icon ?? "mdi:music", what: title || app || source || this._word(stateObj), where: [artist || series, where].filter(Boolean).join(" · ") });
     }
     return rows;
   }
@@ -1193,8 +1202,9 @@ class IsometricHomeCard extends IsometricBase {
       const before = stat.icon ? `<ha-icon icon="${escapeHtml(stat.icon)}"></ha-icon>` : "";
       add(stat.group ?? "", this._row(stat.entity, name, { before }), figure);
     }
-    const playing = this._playing().map(({ entity, picture, icon, what, where }) =>
-      `<button class="row media" data-entity="${escapeHtml(entity)}"><span class="cover"><ha-icon icon="${escapeHtml(icon)}"></ha-icon>${picture ? `<img src="${escapeHtml(picture)}" alt="">` : ""}</span><span class="what">${escapeHtml(what)}<small>${escapeHtml(where)}</small></span></button>`);
+    const media = this._playing();
+    const playing = media.map(({ entity, paused, picture, icon, what, where }) =>
+      `<button class="row media${paused ? " held" : ""}" data-entity="${escapeHtml(entity)}"><span class="cover"${paused ? ` title="${escapeHtml(textFor(this._hass).paused)}"` : ""}>${picture ? `<img src="${escapeHtml(picture)}" alt="">` : ""}<ha-icon icon="${paused ? "mdi:pause" : escapeHtml(icon)}"></ha-icon></span><span class="what">${escapeHtml(what)}<small>${escapeHtml(where)}</small></span></button>`);
     for (const room of this._lines()) {
       const lit = room.lights.filter((id) => states[id]?.state === "on");
       const closed = room.covers.map((id) => closedShare(states[id])).filter((share) => share !== undefined);
@@ -1209,7 +1219,7 @@ class IsometricHomeCard extends IsometricBase {
       add(room.floor ?? "", this._row(room.temperature ?? room.lights[0] ?? room.covers[0], room.name, { after }), figure);
     }
     setHtml(side, [...groups].map(([name, rows]) => `<div class="group">${this._heading(name)}${rows.map((row) => row.html).join("")}</div>`).join("") +
-      (playing.length ? `<div class="group"><h3>${escapeHtml(textFor(this._hass).playing)}</h3>${playing.join("")}</div>` : ""));
+      (playing.length ? `<div class="group"><h3>${escapeHtml(textFor(this._hass)[media.some((player) => !player.paused) ? "playing" : "paused"])}</h3>${playing.join("")}</div>` : ""));
     // the rows with their icons stay, only the figures change
     const figures = [...groups.values()].flat();
     side.querySelectorAll(".figure").forEach((el, i) => {
