@@ -63,6 +63,8 @@ is a complete dashboard to start from.
 | `entities` | – | See below |
 | `stats` | – | More values for the list, see below |
 | `rooms` | – | Rooms with their windows, see below |
+| `rooms_by_floor` | `false` | One line per floor with the average temperature of its rooms, instead of a line per room. A click opens the floor's page |
+| `media` | – | Media players to show while they play, see below |
 | `floors` | – | Pages to open with a click on a floor, see below |
 | `house` | invented house | The house itself, see [Your own house](#your-own-house) |
 
@@ -121,6 +123,19 @@ rooms:
 
 The windows of the invented house are `gable`, `upper_left`, `upper_middle`, `upper_right`, `side_upper`,
 `ground_left`, `patio` and `side_ground`. Your own house has the windows you give it.
+
+### `media`
+
+```yaml
+media:
+  - {entity: media_player.downstairs, name: Downstairs}   # a group first, then its speakers
+  - {entity: media_player.kitchen, name: Kitchen}
+  - {entity: media_player.tv, name: TV, icon: mdi:television}
+```
+
+A player is listed only while it plays, with title, artist and its name. The first one in the list wins:
+speakers that belong to a group already shown, and players with a name already shown, are left out. So one
+speaker known to Home Assistant through two integrations appears once if both entries have the same name.
 
 ### `floors`
 
