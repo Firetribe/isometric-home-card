@@ -4,6 +4,11 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.6.0] - 2026-12-31
+
+- `consumers` adds a ring chart of today's largest consumers, with the rest and what no meter sees.
+- The list beside the scene starts at the top.
+
 ## [0.5.0] - 2026-12-31
 
 - `rooms_by_floor` shows one line per floor with the average temperature of its rooms instead of every room.

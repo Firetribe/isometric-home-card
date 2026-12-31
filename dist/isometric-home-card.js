@@ -6,7 +6,7 @@
  * Visual language inspired by the Home Flow Card (https://github.com/flixlix/flixlix-cards, MIT).
  * Icons in the scene: Material Design Icons (https://pictogrammers.com, Apache 2.0).
  */
-const VERSION = "0.5.0";
+const VERSION = "0.6.0";
 const TAG = "isometric-home-card";
 
 /* ------------------------------------------------------------------ entities */
@@ -46,10 +46,10 @@ const TEXT = {
     battery: "Battery", charging: "charging", discharging: "discharging", full_idle: "idle",
     load: "Consumption", heatpump: "Heat pump", hot_water: "Hot water", car: "Car", away: "away",
     outdoor: "Outdoor", today: "today", missing: "Entity not found",
-    playing: "Now playing", open: "Open", stop: "Stop", close: "Close", lights_off: "Lights off",
+    playing: "Now playing", used: "Consumption today", others: "Others", untracked: "Not tracked", open: "Open", stop: "Stop", close: "Close", lights_off: "Lights off",
     form: {
       title: "Title", animate: "Animate the flows", low_power: "Fewer frames per second (older tablets)",
-      invert: "Sensors with the opposite sign", entities: "Entities", rooms: "Rooms", rooms_by_floor: "One line per floor with the average temperature", media: "Media players to show while they play", house: "House", stats: "More values",
+      invert: "Sensors with the opposite sign", entities: "Entities", rooms: "Rooms", rooms_by_floor: "One line per floor with the average temperature", media: "Media players to show while they play", consumers: "Consumers for the chart", house: "House", stats: "More values",
       pv_roof: "Roof solar: power", pv_roof_today: "Roof solar: energy today", pv_shed: "Shed solar: power",
       pv_shed_today: "Shed solar: energy today", grid: "Grid power (+ from grid, − to grid)",
       grid_import_today: "From grid today", grid_export_today: "To grid today",
@@ -66,10 +66,10 @@ const TEXT = {
     battery: "Batterie", charging: "lädt", discharging: "entlädt", full_idle: "ruht",
     load: "Verbrauch", heatpump: "Wärmepumpe", hot_water: "Warmwasser", car: "Auto", away: "unterwegs",
     outdoor: "Außen", today: "heute", missing: "Entität nicht gefunden",
-    playing: "Läuft gerade", open: "Öffnen", stop: "Stopp", close: "Schließen", lights_off: "Licht aus",
+    playing: "Läuft gerade", used: "Verbrauch heute", others: "Weitere", untracked: "Nicht erfasst", open: "Öffnen", stop: "Stopp", close: "Schließen", lights_off: "Licht aus",
     form: {
       title: "Titel", animate: "Energieflüsse animieren", low_power: "Weniger Bilder pro Sekunde (ältere Tablets)",
-      invert: "Sensoren mit umgekehrtem Vorzeichen", entities: "Entitäten", rooms: "Räume", rooms_by_floor: "Eine Zeile pro Stockwerk mit Durchschnittstemperatur", media: "Mediaplayer, die beim Abspielen erscheinen", house: "Haus", stats: "Weitere Werte",
+      invert: "Sensoren mit umgekehrtem Vorzeichen", entities: "Entitäten", rooms: "Räume", rooms_by_floor: "Eine Zeile pro Stockwerk mit Durchschnittstemperatur", media: "Mediaplayer, die beim Abspielen erscheinen", consumers: "Verbraucher für das Diagramm", house: "Haus", stats: "Weitere Werte",
       pv_roof: "PV Dach: Leistung", pv_roof_today: "PV Dach: Energie heute", pv_shed: "PV Schuppen: Leistung",
       pv_shed_today: "PV Schuppen: Energie heute", grid: "Netzleistung (+ Bezug, − Einspeisung)",
       grid_import_today: "Netzbezug heute", grid_export_today: "Einspeisung heute",
@@ -256,6 +256,10 @@ const wireSvg = (name, points, attributes = "") => {
   const d = line(points, 1);
   return `<g class="wire" data-wire="${name}" ${attributes}><path class="track" d="${d}"/><path class="flow" d="${d}"/></g>`;
 };
+
+/** Home Assistant's own colours for charts. */
+const SLICES = ["#4269d0", "#f4bd4a", "#ff725c", "#6cc5b0", "#a463f2", "#ff8ab7", "#9c6b4e", "#97bbf5", "#01ab63", "#094bad", "#c99000", "#d84f3e", "#49a28f", "#048732"]
+  .map((colour, i) => `var(--color-${i + 1}, ${colour})`);
 
 const PULSE = 60; // from one pulse to the next
 const PACE = 4; // seconds a pulse takes for that at normal speed
@@ -663,10 +667,27 @@ const STYLE = `${COLOURS}
   .status { white-space: pre; line-height: 1.2; margin: calc(var(--u, 1px) * 1.2) 0; color: var(--primary-text-color); }
   .status:empty, .value:empty, .small .status { display: none; }
   .missing { color: var(--error-color, #db4437); }
-  .side { display: grid; gap: 14px; align-content: center; min-width: 0; }
+  .side { display: grid; gap: 14px; align-content: start; align-self: start; min-width: 0; }
+  .use:empty { display: none; }
+  .use .chart { display: grid; grid-template-columns: 124px minmax(0, 1fr); gap: 14px; align-items: center; }
+  .use svg { display: block; width: 100%; }
+  .use circle { fill: none; stroke-width: 13; }
+  .use circle[data-entity] { cursor: pointer; }
+  .use .ring { stroke: var(--ih-track); opacity: 0.35; }
+  .use text { text-anchor: middle; fill: var(--primary-text-color); font-size: 19px; font-weight: 700; }
+  .use text.unit { font-size: 10px; font-weight: 500; fill: var(--secondary-text-color); }
+  .use button {
+    display: flex; align-items: center; gap: 7px; width: 100%; min-height: 22px; padding: 0 4px; border: 0; border-radius: 6px;
+    background: none; color: var(--primary-text-color); font: inherit; font-size: 13px; text-align: start; cursor: pointer;
+  }
+  .use button:hover { background: color-mix(in srgb, var(--primary-text-color) 6%, transparent); }
+  .use button:not([data-entity]) { pointer-events: none; }
+  .use i { flex: none; width: 9px; height: 9px; border-radius: 50%; }
+  .use .what { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .use .figure { font-weight: 600; font-variant-numeric: tabular-nums; }
   .side:empty { display: none; }
-  .group { display: grid; gap: 4px; align-content: start; }
-  .rooms { display: grid; gap: 14px 20px; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
+  .group { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; align-content: start; }
+  .rooms { display: grid; gap: 14px 20px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); }
   h3 { margin: 0 0 2px; font-size: 13px; font-weight: 500; color: var(--secondary-text-color); }
   h3 button { font: inherit; color: inherit; border: 0; background: none; padding: 6px 0; margin: -6px 0; cursor: pointer; --mdc-icon-size: 18px; }
   h3 ha-icon { vertical-align: -4px; }
@@ -786,6 +807,9 @@ class IsometricHomeCard extends IsometricBase {
     });
     const media = list(config.media).map((item) => (typeof item === "string" ? { entity: item } : item));
     if (media.some((player) => !player?.entity)) throw new Error("media: every player needs an entity");
+    const consumers = list(config.consumers?.entities).map((item) => (typeof item === "string" ? { entity: item } : item));
+    if (config.consumers && !consumers.length) throw new Error("consumers: entities are missing");
+    if (consumers.some((one) => !one?.entity)) throw new Error("consumers: every consumer needs an entity");
     const strange = Object.keys(config.floors ?? {}).filter((name) => !(name in house.floors));
     if (strange.length) throw new Error(`Unknown floors: ${strange.join(", ")}. Known: ${Object.keys(house.floors).join(", ")}`);
     // in the order of the house, where the ones in front come last
@@ -796,11 +820,13 @@ class IsometricHomeCard extends IsometricBase {
     this._rooms = rooms;
     this._stats = stats;
     this._media = media;
+    this._consumers = consumers;
     this._watched = [...new Set([
       ...Object.values(this._config.entities),
       ...rooms.flatMap((room) => [room.temperature, ...room.lights, ...room.covers]),
       ...stats.map((stat) => stat.entity),
       ...media.map((player) => player.entity),
+      ...consumers.map((one) => one.entity), config.consumers?.untracked,
     ].filter(Boolean))];
     this._built = false;
     this._seen = undefined;
@@ -825,13 +851,13 @@ class IsometricHomeCard extends IsometricBase {
       const style = `left:${r2(((x - left) / width) * 100)}%;top:${r2(((y + (free ? 0 : to) - top) / height) * 100)}%${shift === undefined ? "" : `;--shift:${-shift}`}`;
       return `<div class="label ${free ? "free" : to > 0 ? "down" : ""}" data-label="${name}" role="button" tabindex="0" style="${style}"><div class="value"></div><div class="status"></div><div class="name"></div></div>`;
     }).join("");
-    const side = this._rooms.length || this._stats.length || this._media.length;
+    const side = this._rooms.length || this._stats.length || this._media.length || this._consumers.length;
     this.shadowRoot.innerHTML = `<style>${STYLE}</style>
       <ha-card><div class="content ${side ? "with-side" : ""}"><div class="stage" style="--ratio:${r2(width / height)}">
         <svg class="scene" viewBox="${house.view.join(" ")}" aria-hidden="true">${sceneSvg(house)}${this._floors.map((floor) => floorArea(floor, house.floors[floor.key])).join("")}${leaders}</svg>
         <div class="motion">${motionHtml(house)}</div>
         <div class="labels">${html}</div>
-      </div><div class="side"><div class="rooms"></div></div></div></ha-card>`;
+      </div><div class="side"><div class="rooms"></div><div class="use"></div></div></div></ha-card>`;
     if (!side) this.shadowRoot.querySelector(".side").remove();
     if (this._config.title) this.shadowRoot.querySelector("ha-card").header = this._config.title;
     const stage = this.shadowRoot.querySelector(".stage");
@@ -1006,6 +1032,7 @@ class IsometricHomeCard extends IsometricBase {
     this._updateWindows();
     this._updateLabels(this._labels(power));
     this._updateSide();
+    this._updateUse();
   }
 
   /** A new rate goes on from where the pulses are; a new duration would make them jump. */
@@ -1143,6 +1170,44 @@ class IsometricHomeCard extends IsometricBase {
     });
   }
 
+  /** Today's energy as a ring: the largest consumers, the rest in one piece, and what no meter sees. */
+  _updateUse() {
+    const el = this.shadowRoot.querySelector(".use");
+    if (!el || !this._consumers.length) return;
+    const t = textFor(this._hass);
+    const { max = 10, untracked } = this._config.consumers;
+    const energy = (id) => {
+      const stateObj = this._hass.states[id];
+      const value = usable(stateObj) ? Number.parseFloat(stateObj.state) : Number.NaN;
+      return Number.isFinite(value) ? Math.max(value * ({ Wh: 0.001, MWh: 1000 }[stateObj.attributes.unit_of_measurement] ?? 1), 0) : 0;
+    };
+    // a colour belongs to a consumer, not to its rank, so it stays when the order changes
+    const all = this._consumers.map(({ entity, name, color }, i) => ({
+      entity, value: energy(entity), name: name ?? this._hass.states[entity]?.attributes.friendly_name ?? entity, color: color ?? SLICES[i % SLICES.length],
+    })).sort((a, b) => b.value - a.value);
+    const rest = all.slice(max).reduce((sum, one) => sum + one.value, 0);
+    const parts = [
+      ...all.slice(0, max), { name: t.others, value: rest, color: "var(--ih-icon)" },
+      ...(untracked ? [{ entity: untracked, name: t.untracked, value: energy(untracked), color: "var(--ih-track)" }] : []),
+    ].filter((one) => one.value >= 0.005);
+    const total = parts.reduce((sum, one) => sum + one.value, 0);
+    const link = ({ entity }) => (entity ? `data-entity="${escapeHtml(entity)}"` : "");
+    const digits = (value) => (value < 1 ? 2 : 1);
+    let from = 0;
+    const slices = parts.map((one) => {
+      const share = (one.value / total) * 100;
+      const gap = parts.length > 1 ? Math.min(0.7, share / 3) : 0;
+      const svg = `<circle ${link(one)} cx="60" cy="60" r="50" pathLength="100" transform="rotate(-90 60 60)" stroke-dasharray="${r2(share - gap)} ${r2(100 - share + gap)}" stroke-dashoffset="${r2(-from)}" style="stroke:${escapeHtml(one.color)}"><title>${escapeHtml(one.name)}: ${this._number(share, 0)} %</title></circle>`;
+      from += share;
+      return svg;
+    });
+    const rows = parts.map((one) =>
+      `<button ${link(one)}><i style="background:${escapeHtml(one.color)}"></i><span class="what">${escapeHtml(one.name)}</span><span class="figure">${this._number(one.value, digits(one.value))}</span></button>`);
+    setHtml(el, `<h3>${escapeHtml(this._config.consumers.name ?? t.used)}</h3><div class="chart">
+      <svg viewBox="0 0 120 120"><circle class="ring" cx="60" cy="60" r="50"/>${slices.join("")}<text x="60" y="64">${this._number(total, 1)}</text><text class="unit" x="60" y="78">kWh</text></svg>
+      <div>${rows.join("")}</div></div>`);
+  }
+
   /** The name of a floor leads to its page, if it has one. */
   _heading(name) {
     const floor = this._floors.find((one) => one.name === name);
@@ -1184,6 +1249,7 @@ class IsometricHomeCard extends IsometricBase {
         { name: "rooms", selector: { object: {} } },
         { name: "rooms_by_floor", default: false, selector: { boolean: {} } },
         { name: "media", selector: { object: {} } },
+        { name: "consumers", selector: { object: {} } },
         { name: "house", selector: { object: {} } },
         { name: "stats", selector: { object: {} } },
       ],
