@@ -6,7 +6,7 @@
  * Visual language inspired by the Home Flow Card (https://github.com/flixlix/flixlix-cards, MIT).
  * Icons in the scene: Material Design Icons (https://pictogrammers.com, Apache 2.0).
  */
-const VERSION = "0.7.0";
+const VERSION = "0.8.0";
 const TAG = "isometric-home-card";
 
 /* ------------------------------------------------------------------ entities */
@@ -49,7 +49,7 @@ const TEXT = {
     playing: "Now playing", used: "Consumption today", others: "Others", untracked: "Not tracked", open: "Open", stop: "Stop", close: "Close", lights_off: "Lights off",
     form: {
       title: "Title", animate: "Animate the flows", low_power: "Fewer frames per second (older tablets)",
-      invert: "Sensors with the opposite sign", entities: "Entities", rooms: "Rooms", rooms_by_floor: "One line per floor with the average temperature", media: "Media players to show while they play", consumers: "Consumers for the chart", house: "House", stats: "More values",
+      invert: "Sensors with the opposite sign", entities: "Entities", rooms: "Rooms", rooms_by_floor: "One line per floor with the average temperature", media: "Media players to show while they play", consumers: "Consumers for the chart", list_size: "Size of the list in a panel view (1 = automatic)", house: "House", stats: "More values",
       pv_roof: "Roof solar: power", pv_roof_today: "Roof solar: energy today", pv_shed: "Shed solar: power",
       pv_shed_today: "Shed solar: energy today", grid: "Grid power (+ from grid, − to grid)",
       grid_import_today: "From grid today", grid_export_today: "To grid today",
@@ -69,7 +69,7 @@ const TEXT = {
     playing: "Läuft gerade", used: "Verbrauch heute", others: "Weitere", untracked: "Nicht erfasst", open: "Öffnen", stop: "Stopp", close: "Schließen", lights_off: "Licht aus",
     form: {
       title: "Titel", animate: "Energieflüsse animieren", low_power: "Weniger Bilder pro Sekunde (ältere Tablets)",
-      invert: "Sensoren mit umgekehrtem Vorzeichen", entities: "Entitäten", rooms: "Räume", rooms_by_floor: "Eine Zeile pro Stockwerk mit Durchschnittstemperatur", media: "Mediaplayer, die beim Abspielen erscheinen", consumers: "Verbraucher für das Diagramm", house: "Haus", stats: "Weitere Werte",
+      invert: "Sensoren mit umgekehrtem Vorzeichen", entities: "Entitäten", rooms: "Räume", rooms_by_floor: "Eine Zeile pro Stockwerk mit Durchschnittstemperatur", media: "Mediaplayer, die beim Abspielen erscheinen", consumers: "Verbraucher für das Diagramm", list_size: "Größe der Liste in einer Panel-Ansicht (1 = automatisch)", house: "Haus", stats: "Weitere Werte",
       pv_roof: "PV Dach: Leistung", pv_roof_today: "PV Dach: Energie heute", pv_shed: "PV Schuppen: Leistung",
       pv_shed_today: "PV Schuppen: Energie heute", grid: "Netzleistung (+ Bezug, − Einspeisung)",
       grid_import_today: "Netzbezug heute", grid_export_today: "Einspeisung heute",
@@ -713,14 +713,15 @@ const STYLE = `${COLOURS}
   .row.media .what { white-space: normal; }
   .row.media small { display: block; font-size: 13px; color: var(--secondary-text-color); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   :is(.label, .row):focus-visible { outline: 2px solid var(--primary-color); outline-offset: 1px; border-radius: 4px; }
-  /* a wall tablet: larger type in the list */
-  @media (min-width: 1200px) and (min-height: 900px) {
-    :host([panel]) .content.with-side { grid-template-columns: minmax(0, 1fr) 364px; }
-    :host([panel]) .row { min-height: 35px; font-size: 17px; }
-    :host([panel]) .row ha-icon { --mdc-icon-size: 21px; }
-    :host([panel]) .row.media small, :host([panel]) h3 { font-size: 14px; }
-    :host([panel]) .use .chart { grid-template-columns: 124px minmax(0, 1fr); }
-    :host([panel]) .use button { min-height: 25px; font-size: 14px; }
+  /* the list grows and shrinks with the page, see _fit */
+  @container (min-width: 1000px) {
+    :host([panel]) .content.with-side { grid-template-columns: minmax(0, 1fr) max(340px, calc(var(--k, 1) * 364px)); }
+    :host([panel]) .row { min-height: calc(var(--k, 1) * 35px); font-size: calc(var(--k, 1) * 17px); }
+    :host([panel]) .row ha-icon { --mdc-icon-size: calc(var(--k, 1) * 21px); }
+    :host([panel]) .row.media small, :host([panel]) h3 { font-size: calc(var(--k, 1) * 14px); }
+    :host([panel]) .use .chart { grid-template-columns: calc(var(--k, 1) * 124px) minmax(0, 1fr); }
+    :host([panel]) .use button { min-height: calc(var(--k, 1) * 25px); font-size: calc(var(--k, 1) * 14px); }
+    :host([panel]) .use small { font-size: calc(var(--k, 1) * 11px); }
   }
   @media (prefers-reduced-motion: reduce) {
     .pulses { display: none !important; }
@@ -826,6 +827,7 @@ class IsometricHomeCard extends IsometricBase {
     const consumers = list(config.consumers?.entities).map((item) => (typeof item === "string" ? { entity: item } : item));
     if (config.consumers && !consumers.length) throw new Error("consumers: entities are missing");
     if (consumers.some((one) => !one?.entity)) throw new Error("consumers: every consumer needs an entity");
+    if (config.list_size !== undefined && !(config.list_size >= 0.5 && config.list_size <= 2)) throw new Error("list_size: a number from 0.5 to 2 is needed");
     const strange = Object.keys(config.floors ?? {}).filter((name) => !(name in house.floors));
     if (strange.length) throw new Error(`Unknown floors: ${strange.join(", ")}. Known: ${Object.keys(house.floors).join(", ")}`);
     // in the order of the house, where the ones in front come last
@@ -899,8 +901,9 @@ class IsometricHomeCard extends IsometricBase {
     // animations start afresh, at their normal rate, whenever the card is put on a page
     this.shadowRoot.querySelector(".motion").addEventListener("animationstart", () => this._setRates());
     this._resize?.disconnect();
-    this._resize = new ResizeObserver(([entry]) => this._fit(entry.contentRect.width));
+    this._resize = new ResizeObserver(() => this._fit(stage.clientWidth));
     this._resize.observe(stage);
+    this._resize.observe(content);
   }
 
   /** Home Assistant says here that the card has a page to itself. */
@@ -911,12 +914,20 @@ class IsometricHomeCard extends IsometricBase {
   /** Labels grow with the scene, but stay readable on a narrow card and stop growing on a wide one. */
   _fit(width) {
     if (!width) return;
-    if (this.hasAttribute("panel")) this.style.setProperty("--page-top", `${Math.max(0, Math.round(this.getBoundingClientRect().top + window.scrollY))}px`);
+    let list = 1;
+    if (this.hasAttribute("panel")) {
+      const box = this.getBoundingClientRect();
+      const top = Math.max(0, Math.round(box.top + window.scrollY));
+      // 1 on a page of 1310 x 968, which is a 12.9 inch tablet without the bars of Home Assistant
+      list = Math.min(Math.max(Math.min(box.width / 1310, (window.innerHeight - top) / 968), 0.88), 2.5);
+      this.style.setProperty("--page-top", `${top}px`);
+      this.style.setProperty("--k", r2(list * (this._config.list_size ?? 1)));
+    }
     const scale = width / this._house.view[2];
     const stage = this.shadowRoot.querySelector(".stage");
     // on a phone there is room for the values and names only
     const small = scale < 1.1;
-    const unit = small ? Math.min(1.25, scale * 1.65) : Math.min(Math.max(scale, 1.3), 2.1);
+    const unit = small ? Math.min(1.25, scale * 1.65) : Math.min(Math.max(scale, 1.3), 2.1 * Math.max(list, 1));
     stage.classList.toggle("small", small);
     stage.style.setProperty("--s", `${scale}px`);
     stage.style.setProperty("--u", `${unit}px`);
@@ -924,7 +935,7 @@ class IsometricHomeCard extends IsometricBase {
   }
 
   connectedCallback() {
-    if (this._resize && this._built) this._resize.observe(this.shadowRoot.querySelector(".stage"));
+    if (this._resize && this._built) for (const el of this.shadowRoot.querySelectorAll(".stage, .content")) this._resize.observe(el);
   }
 
   disconnectedCallback() {
@@ -1272,6 +1283,7 @@ class IsometricHomeCard extends IsometricBase {
         { name: "rooms_by_floor", default: false, selector: { boolean: {} } },
         { name: "media", selector: { object: {} } },
         { name: "consumers", selector: { object: {} } },
+        { name: "list_size", selector: { number: { min: 0.5, max: 2, step: 0.05, mode: "box" } } },
         { name: "house", selector: { object: {} } },
         { name: "stats", selector: { object: {} } },
       ],

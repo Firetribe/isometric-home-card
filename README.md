@@ -66,6 +66,7 @@ is a complete dashboard to start from.
 | `rooms_by_floor` | `false` | One line per floor with the average temperature of its rooms, instead of a line per room. A click opens the floor's page |
 | `media` | – | Media players to show while they play, see below |
 | `consumers` | – | Ring chart of the largest consumers, see below |
+| `list_size` | `1` | In a panel view the list follows the size of the page by itself; `1.1` makes it 10 % larger, `0.9` smaller |
 | `floors` | – | Pages to open with a click on a floor, see below |
 | `house` | invented house | The house itself, see [Your own house](#your-own-house) |
 
