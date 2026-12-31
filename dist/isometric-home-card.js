@@ -6,7 +6,7 @@
  * Visual language inspired by the Home Flow Card (https://github.com/flixlix/flixlix-cards, MIT).
  * Icons in the scene: Material Design Icons (https://pictogrammers.com, Apache 2.0).
  */
-const VERSION = "0.8.1";
+const VERSION = "0.8.2";
 const TAG = "isometric-home-card";
 
 /* ------------------------------------------------------------------ entities */
@@ -553,7 +553,8 @@ const COLOURS = `
     --ih-glass: color-mix(in srgb, #5b7488 45%, var(--ih-surface));
     --ih-dark: color-mix(in srgb, #000 65%, var(--ih-surface));
     --ih-lamp: color-mix(in srgb, #ffe9b0 60%, var(--ih-surface));
-    --ih-blind: color-mix(in srgb, #000 15%, var(--ih-surface));
+    --ih-blind: color-mix(in srgb, #2a3036 82%, var(--ih-surface));
+    --ih-slat: color-mix(in srgb, #fff 34%, var(--ih-blind));
     --ih-lawn: color-mix(in srgb, #7aa35a 26%, var(--ih-surface));
     --ih-leaf: color-mix(in srgb, #7aa35a 45%, var(--ih-surface));
     --ih-leaf-dark: color-mix(in srgb, #4c7338 60%, var(--ih-surface));
@@ -572,7 +573,8 @@ const COLOURS = `
     --ih-top: color-mix(in srgb, #fff 26%, var(--ih-surface));
     --ih-front: color-mix(in srgb, #fff 14%, var(--ih-surface));
     --ih-living: color-mix(in srgb, #fff 8%, var(--ih-surface));
-    --ih-glass: color-mix(in srgb, #0d1822 55%, var(--ih-surface));
+    --ih-glass: color-mix(in srgb, #3d5d7a 50%, var(--ih-surface));
+    --ih-blind: color-mix(in srgb, #000 78%, var(--ih-surface));
     --ih-panel: color-mix(in srgb, #16263c 88%, var(--ih-surface));
     --ih-ground: color-mix(in srgb, var(--primary-text-color, #e1e1e1) 6%, var(--card-background-color, #1c1c1c));
     --ih-shadow: rgba(0, 0, 0, 0.45);
@@ -619,10 +621,10 @@ const STYLE = `${COLOURS}
   .trunk { stroke: var(--ih-frame); stroke-width: 1.6; stroke-linecap: round; }
   .glass, .blind { transition: fill 0.8s ease; }
   .blind { fill: var(--ih-blind); }
-  .slats { stroke: var(--ih-shade); stroke-width: 0.35; fill: none; }
+  .slats { stroke: var(--ih-slat); stroke-width: 0.35; fill: none; }
   .lit .glass { fill: var(--ih-light) !important; }
-  .lit .blind { fill: color-mix(in srgb, var(--ih-light) 38%, var(--ih-blind)); }
-  .lit .slats { stroke: color-mix(in srgb, var(--ih-light) 70%, var(--ih-shade)); }
+  .lit .blind { fill: color-mix(in srgb, var(--ih-light) 22%, var(--ih-blind)); }
+  .lit .slats { stroke: color-mix(in srgb, var(--ih-light) 70%, var(--ih-slat)); }
   .car { transition: opacity 0.8s ease; }
   .car-away .car { opacity: 0; }
   .cable { fill: none; stroke: var(--ih-dark); stroke-width: 1; stroke-linecap: round; opacity: 0; transition: opacity 0.6s ease; }
@@ -1418,8 +1420,8 @@ const FLOOR_STYLE = `${COLOURS}
   .tile { --floor: color-mix(in srgb, #7d93a3 24%, var(--ih-surface)); }
   .stone, .sill { --floor: color-mix(in srgb, #000 12%, var(--ih-surface)); }
   .glass { fill: #7fb0cc; fill-opacity: 0.28; stroke: var(--ih-frame); stroke-width: 0.7; stroke-linejoin: round; }
-  .blind { fill: var(--ih-blind); fill-opacity: 0.72; }
-  .slats { stroke: var(--ih-frame); stroke-width: 0.35; stroke-opacity: 0.7; fill: none; }
+  .blind { fill: var(--ih-blind); fill-opacity: 0.88; }
+  .slats { stroke: var(--ih-slat); stroke-width: 0.35; fill: none; }
   .over { position: absolute; inset: 0; pointer-events: none; }
   .over > * { position: absolute; transform: translate(-50%, -50%); pointer-events: auto; cursor: pointer; }
   button { font: inherit; color: var(--primary-text-color); border: 0; background: none; padding: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
