@@ -6,7 +6,7 @@
  * Visual language inspired by the Home Flow Card (https://github.com/flixlix/flixlix-cards, MIT).
  * Icons in the scene: Material Design Icons (https://pictogrammers.com, Apache 2.0).
  */
-const VERSION = "0.8.2";
+const VERSION = "0.9.0";
 const TAG = "isometric-home-card";
 
 /* ------------------------------------------------------------------ entities */
@@ -714,7 +714,13 @@ const STYLE = `${COLOURS}
   .row .figure { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .row ha-icon { --mdc-icon-size: 18px; color: var(--secondary-text-color); flex: none; }
   .row ha-icon.lit { color: #f5a300; }
+  .row.media { gap: 12px; padding-block: 3px; }
   .row.media .what { white-space: normal; }
+  .cover {
+    flex: none; position: relative; display: grid; place-items: center; overflow: hidden; border-radius: 6px;
+    width: calc(var(--k, 1) * 48px); aspect-ratio: 1; background: color-mix(in srgb, var(--primary-text-color) 8%, transparent);
+  }
+  .cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
   .row.media small { display: block; font-size: 13px; color: var(--secondary-text-color); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   :is(.label, .row):focus-visible { outline: 2px solid var(--primary-color); outline-offset: 1px; border-radius: 4px; }
   /* the list grows and shrinks with the page, see _fit */
@@ -902,6 +908,8 @@ class IsometricHomeCard extends IsometricBase {
       // the rows are buttons and click by themselves
       if ((event.key === "Enter" || event.key === " ") && event.target.closest?.(".label, .floor")) open(event);
     });
+    // a cover that cannot be loaded gives way to the icon behind it
+    content.addEventListener("error", (event) => event.target.matches?.(".cover img") && event.target.remove(), true);
     // animations start afresh, at their normal rate, whenever the card is put on a page
     this.shadowRoot.querySelector(".motion").addEventListener("animationstart", () => this._setRates());
     this._resize?.disconnect();
@@ -1135,13 +1143,15 @@ class IsometricHomeCard extends IsometricBase {
     for (const { entity, name, icon } of this._media) {
       const stateObj = this._hass.states[entity];
       if (stateObj?.state !== "playing") continue;
-      const { friendly_name: friendly, group_members: members, media_title: title, media_artist: artist, media_series_title: series, app_name: app, source } = stateObj.attributes;
+      const { friendly_name: friendly, group_members: members, media_title: title, media_artist: artist, media_series_title: series, app_name: app, source, entity_picture_local: local, entity_picture: remote } = stateObj.attributes;
       const where = name ?? friendly ?? entity;
       const known = heard.has(entity) || heard.has(where);
       heard.add(where);
       if (known) continue;
       list(members).forEach((id) => heard.add(id));
-      rows.push({ entity, icon: icon ?? "mdi:music", what: title || app || source || this._word(stateObj), where: [artist || series, where].filter(Boolean).join(" · ") });
+      // by way of Home Assistant if possible: the address of the player itself may be out of reach
+      const picture = local || remote;
+      rows.push({ entity, picture: picture && (this._hass.hassUrl?.(picture) ?? picture), icon: icon ?? "mdi:music", what: title || app || source || this._word(stateObj), where: [artist || series, where].filter(Boolean).join(" · ") });
     }
     return rows;
   }
@@ -1183,8 +1193,8 @@ class IsometricHomeCard extends IsometricBase {
       const before = stat.icon ? `<ha-icon icon="${escapeHtml(stat.icon)}"></ha-icon>` : "";
       add(stat.group ?? "", this._row(stat.entity, name, { before }), figure);
     }
-    const playing = this._playing().map(({ entity, icon, what, where }) =>
-      `<button class="row media" data-entity="${escapeHtml(entity)}"><ha-icon icon="${escapeHtml(icon)}"></ha-icon><span class="what">${escapeHtml(what)}<small>${escapeHtml(where)}</small></span></button>`);
+    const playing = this._playing().map(({ entity, picture, icon, what, where }) =>
+      `<button class="row media" data-entity="${escapeHtml(entity)}"><span class="cover"><ha-icon icon="${escapeHtml(icon)}"></ha-icon>${picture ? `<img src="${escapeHtml(picture)}" alt="">` : ""}</span><span class="what">${escapeHtml(what)}<small>${escapeHtml(where)}</small></span></button>`);
     for (const room of this._lines()) {
       const lit = room.lights.filter((id) => states[id]?.state === "on");
       const closed = room.covers.map((id) => closedShare(states[id])).filter((share) => share !== undefined);

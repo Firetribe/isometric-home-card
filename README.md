@@ -135,7 +135,7 @@ media:
   - {entity: media_player.tv, name: TV, icon: mdi:television}
 ```
 
-A player is listed only while it plays, with title, artist and its name. The first one in the list wins:
+A player is listed only while it plays, with cover, title, artist and its name. Without a cover its icon is shown. The first one in the list wins:
 speakers that belong to a group already shown, and players with a name already shown, are left out. So one
 speaker known to Home Assistant through two integrations appears once if both entries have the same name.
 
